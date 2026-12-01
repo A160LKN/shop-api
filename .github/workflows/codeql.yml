@@ -24,4 +24,10 @@ jobs:
         with:
           languages: ${{ matrix.language }}
           queries: security-and-quality
+          # Тесты и миграции не выполняются на сервере: их срабатывания (assert с побочным эффектом,
+          # служебные переменные Alembic) — шум, который прячет настоящие находки в коде приложения
+          config: |
+            paths-ignore:
+              - tests
+              - migrations
       - uses: github/codeql-action/analyze@v4
