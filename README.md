@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/A160LKN/shop-api/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/A160LKN/shop-api/actions/workflows/ci.yml)
 
-**Русский** · [English](README.en.md)
+[EN](README.en.md)
 
 Бэкенд интернет-магазина и полная пирамида тестов к нему: юнит-тесты, интеграционные тесты на настоящем PostgreSQL, API-тесты, мок внешнего платёжного шлюза, смоук-тест Docker-образа и нагрузочный тест на k6 в CI.
 

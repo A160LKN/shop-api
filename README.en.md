@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/A160LKN/shop-api/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/A160LKN/shop-api/actions/workflows/ci.yml)
 
-[Русский](README.md) · **English**
+[RU](README.md)
 
 An online shop backend with a complete test pyramid: unit tests, integration tests on real PostgreSQL, API tests, a mocked external payment gateway, a smoke test of the Docker image and a k6 load test in CI.
 
