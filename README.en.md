@@ -1,6 +1,6 @@
 # Shop API
 
-[![CI](https://github.com/A160LKN/shop-api/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/A160LKN/shop-api/actions/workflows/ci.yml)
+[![CI](https://github.com/A160LKN/shop-api/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/A160LKN/shop-api/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-3d5f8a)](LICENSE)
 
 [RU](README.md)
 
@@ -9,6 +9,24 @@ An online shop backend with a complete test pyramid: unit tests, integration tes
 **Live:** [API docs](https://shop-api-yka7.onrender.com/docs) · [the shop built on this API](https://shop-web-azure.vercel.app). The free server sleeps when idle, so the first request can take up to a minute.
 
 The project shows how to test a backend as a whole — business logic, the database, permissions, integration with an external service, concurrent requests and behaviour under load.
+
+## Contents
+
+- [About](#about)
+- [What the API does](#what-the-api-does)
+- [Stack](#stack)
+- [Test pyramid — 260 tests](#test-pyramid--260-tests)
+- [The most interesting tests](#the-most-interesting-tests)
+- [Defects found](#defects-found)
+- [Running locally](#running-locally)
+- [CI](#ci)
+
+## About
+
+- **Purpose:** An e-commerce backend with a full test pyramid.
+- **Problem it solves:** Concurrent orders must never oversell stock, and payment-gateway failures must not break an order.
+- **Who it is for:** Backend developers and QA engineers testing database-backed services.
+- **Status:** Live API published on Render; maintained.
 
 ## What the API does
 
@@ -155,3 +173,9 @@ GitHub Actions on every push and pull request:
 1. **Lint** — ruff.
 2. **Tests** — unit without a DB, then integration and API tests on PostgreSQL in a service container; the Allure and coverage reports are published to GitHub Pages.
 3. **Docker** — image build, app, DB and gateway via Docker Compose, a smoke test and a k6 load test with a report on the run page.
+
+## Authorship and license
+
+© 2026 Aibol Kazbayev. The source code is available under the MIT License ([LICENSE](LICENSE)): you may use, modify and distribute it provided the copyright notice is kept. The project name and visual identity are not licensed.
+
+Questions and suggestions — [aibolkazbayev@gmail.com](mailto:aibolkazbayev@gmail.com) · [LinkedIn](https://www.linkedin.com/in/aibolkazbayev/). Vulnerabilities — see the [security policy](SECURITY.md).
