@@ -1,0 +1,73 @@
+name: Release
+
+# Релиз на GitHub создаётся сам, когда в main приходит новая версия (app/__init__.py)
+# и CI для этого коммита прошёл. Тег vX.Y.Z ставится на этот коммит, текст релиза —
+# раздел этой версии из CHANGELOG.md. Если релиз с такой версией уже есть — ничего не происходит.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Релиз новой версии
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write # создать тег и релиз
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Версия из кода
+        id: version
+        run: |
+          version=$(python3 -c "import re; print(re.search(r'__version__ = \"([^\"]+)\"', open('app/__init__.py').read()).group(1))")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Версия: $version"
+
+      - name: Проверить, есть ли уже релиз
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if gh release view "v$VERSION" > /dev/null 2>&1; then
+            echo "Релиз v$VERSION уже есть — пропускаю"
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Текст релиза из CHANGELOG.md
+        if: steps.check.outputs.exists == 'false'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          awk -v v="$VERSION" '
+            index($0, "## [" v "]") == 1 { found = 1; next }
+            found && /^## \[/ { exit }
+            found && /^\[[^]]+\]: / { exit }
+            found { print }
+          ' CHANGELOG.md > notes.md
+          if ! grep -q '[^[:space:]]' notes.md; then
+            echo "::error::В CHANGELOG.md нет раздела ## [$VERSION] — добавьте его и повторите"
+            exit 1
+          fi
+          printf '\n**Полный список изменений:** [CHANGELOG.md](https://github.com/%s/blob/v%s/CHANGELOG.md)\n' "$GITHUB_REPOSITORY" "$VERSION" >> notes.md
+
+      - name: Создать тег и релиз
+        if: steps.check.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          prerelease=""
+          case "$VERSION" in *-*) prerelease="--prerelease" ;; esac
+          gh release create "v$VERSION" --target "$SHA" --title "v$VERSION" --notes-file notes.md $prerelease

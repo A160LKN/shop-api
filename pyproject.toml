@@ -1,8 +1,18 @@
 [project]
 name = "shop-api"
-version = "1.0.0"
+dynamic = ["version"]  # берётся из app/__init__.py
 description = "Бэкенд интернет-магазина на FastAPI и PostgreSQL с пирамидой тестов"
 requires-python = ">=3.12"
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["app"]
+
+[tool.setuptools.dynamic]
+version = { attr = "app.__version__" }
 
 [tool.ruff]
 line-length = 120
