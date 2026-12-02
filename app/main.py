@@ -6,6 +6,7 @@ from fastapi.responses import RedirectResponse
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app import __version__
 from app.config import settings
 from app.db import get_db
 from app.errors import AppError, PoolTimeout, app_error_handler, overload_handler
@@ -16,7 +17,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 
 app = FastAPI(
     title="Shop API",
-    version="1.0.0",
+    version=__version__,
     description="Бэкенд интернет-магазина: каталог, заказы со складом, промокоды, оплата через внешний шлюз. "
                 "Все суммы — в тиынах (1 ₸ = 100).",
 )

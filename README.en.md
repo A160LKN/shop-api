@@ -174,6 +174,10 @@ GitHub Actions on every push and pull request:
 2. **Tests** — unit without a DB, then integration and API tests on PostgreSQL in a service container; the Allure and coverage reports are published to GitHub Pages.
 3. **Docker** — image build, app, DB and gateway via Docker Compose, a smoke test and a k6 load test with a report on the run page.
 
+## Versions and releases
+
+Versions follow [Semantic Versioning](https://semver.org/); changes are listed in [CHANGELOG.md](CHANGELOG.md) (in Russian) and published as [Releases](https://github.com/A160LKN/shop-api/releases). The version lives in `app/__init__.py` and is shown in the [API docs](https://shop-api-yka7.onrender.com/docs); a new version merged into `main` is released automatically. Rules: [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Authorship and license
 
 © 2026 Aibol Kazbayev. The source code is available under the MIT License ([LICENSE](LICENSE)): you may use, modify and distribute it provided the copyright notice is kept. The project name and visual identity are not licensed.
