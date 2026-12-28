@@ -15,7 +15,7 @@ The project shows how to test a backend as a whole — business logic, the datab
 - [About](#about)
 - [What the API does](#what-the-api-does)
 - [Stack](#stack)
-- [Test pyramid — 260 tests](#test-pyramid--260-tests)
+- [Test pyramid — 269 tests](#test-pyramid--269-tests)
 - [The most interesting tests](#the-most-interesting-tests)
 - [Defects found](#defects-found)
 - [Running locally](#running-locally)
@@ -58,13 +58,13 @@ stateDiagram-v2
 **Tests:** pytest, respx (HTTP mocking), pytest-cov, Allure, k6, ruff
 **Infrastructure:** Docker, Docker Compose, GitHub Actions
 
-## Test pyramid — 260 tests
+## Test pyramid — 269 tests
 
 | Level       | Tests        | What they check                                                                                     | Speed         |
 | ----------- | ------------ | --------------------------------------------------------------------------------------------------- | ------------- |
 | Unit        | 67           | totals and discounts, all 20 "status × action" pairs, passwords and tokens, settings                | 0.3 s, no DB  |
 | Integration | 10           | concurrent orders, transaction atomicity, DB constraints, migrations, demo catalogue reset          | on PostgreSQL |
-| API         | 183          | whole endpoints: validation, permissions, business rules, payments via the gateway mock, edge cases | on PostgreSQL |
+| API         | 190          | whole endpoints: validation, permissions, business rules, payments via the gateway mock, edge cases | on PostgreSQL |
 | Smoke       | 8 checks     | the built Docker image: order, promo code, payment, declined card                                   | in CI         |
 | Load        | k6, 30 users | response time, errors, stock integrity after the load                                               | in CI         |
 
@@ -87,7 +87,8 @@ A lock is not enough if the ORM reads something other than what is locked. BUG-0
 [`tests/api/test_payments.py`](tests/api/test_payments.py) — the gateway is replaced at the HTTP level (respx) while the application code runs as in production. This covers things a real service will not reproduce on demand:
 
 - card declined → `402`, the order stays unpaid and can be paid with another card;
-- timeout, dropped connection, `500` and `503` → `502` "no money was charged", the status does not change;
+- timeout, dropped connection, `500` and `503` → `502` "payment result unknown", the status does not change, a retry reuses the same key;
+- cancelling after a timeout first asks the gateway whether money was charged: charged → refund, no answer → `502` and the order is not cancelled;
 - paying twice → `409`, and **exactly one** request reached the gateway — no double charge;
 - every gateway request carries an `Idempotency-Key`;
 - a failed refund → the order stays paid and stock is not returned.

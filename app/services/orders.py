@@ -149,20 +149,24 @@ def pay_order(db: Session, user: User, order_id: int, card_token: str, gateway: 
         db.rollback()
         raise AppError(403, "forbidden", "Оплатить заказ может только покупатель")
     _next(db, order, "pay")  # заказ можно оплатить; сам статус меняется только после ответа шлюза
-    _payment_in_progress(db, order, now)
+    if not order.payment_unknown:  # шлюз не ответил — повторить можно сразу: ключ тот же, второго списания не будет
+        _payment_in_progress(db, order, now)
     order.payment_started_at = now
+    order.payment_unknown = False
     attempt, amount = order.payment_attempt, order.total
     db.commit()
 
     try:
         result = gateway.charge(order_id, amount, card_token, attempt=attempt)
     except PaymentUnavailable:
-        # Итог неизвестен: номер попытки тот же, и повтор с тем же ключом не спишет деньги второй раз
+        # Итог неизвестен: номер попытки тот же, и повтор с тем же ключом не спишет деньги второй раз.
+        # payment_started_at остаётся: по нему отмена понимает, что сначала надо узнать результат у шлюза
         order = _lock_order(db, order_id)
-        order.payment_started_at = None
+        order.payment_unknown = True
         db.commit()
         raise AppError(502, "payment_unavailable",
-                       "Платёжный сервис не отвечает. Деньги не списаны — попробуйте ещё раз позже") from None
+                       "Платёжный сервис не ответил, результат оплаты неизвестен. "
+                       "Попробуйте ещё раз — второй раз деньги не спишутся") from None
 
     order = _lock_order(db, order_id)
     order.payment_started_at = None
@@ -176,12 +180,29 @@ def pay_order(db: Session, user: User, order_id: int, card_token: str, gateway: 
     return order
 
 
+def _resolve_unknown_payment(db: Session, order: Order, gateway: PaymentGateway) -> bool:
+    """Списаны ли деньги за неоплаченный заказ. Отметка о начале оплаты без результата значит, что шлюз
+    не ответил или сервер упал посреди оплаты: тогда спрашиваем шлюз, а не гадаем."""
+    if order.payment_started_at is None:
+        return False
+    try:
+        charge = gateway.find_charge(order.id, order.payment_attempt)
+    except PaymentUnavailable:
+        db.rollback()
+        raise AppError(502, "payment_unknown", "Результат оплаты пока неизвестен: платёжный сервис не отвечает. "
+                                               "Заказ не отменён — попробуйте ещё раз позже") from None
+    order.payment_started_at = None
+    order.payment_unknown = False
+    if charge.approved:
+        order.payment_id = charge.payment_id
+    return charge.approved
+
+
 def cancel_order(db: Session, user: User, order_id: int, gateway: PaymentGateway) -> Order:
     order = get_order_for(db, user, order_id, lock=True)
     _payment_in_progress(db, order, datetime.now(UTC))  # иначе деньги спишутся за уже отменённый заказ
-    was_paid = order.status == OrderStatus.paid
     new_status = _next(db, order, "cancel")
-    if was_paid:
+    if order.status == OrderStatus.paid or _resolve_unknown_payment(db, order, gateway):
         try:
             gateway.refund(order.payment_id, order.total)
         except PaymentUnavailable:

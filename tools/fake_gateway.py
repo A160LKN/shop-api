@@ -2,13 +2,13 @@
 
 Поведение зависит от токена карты:
 - tok_declined — отказ «недостаточно средств»;
-- tok_timeout  — шлюз «зависает» на 10 секунд (приложение ждёт 5 и сдаётся);
+- tok_timeout  — шлюз «зависает» на 10 секунд (приложение ждёт 5 и сдаётся), а потом деньги всё же списывает;
 - любой другой — оплата проходит.
 """
 import time
 import uuid
 
-from fastapi import FastAPI, Header
+from fastapi import FastAPI, Header, HTTPException
 
 app = FastAPI(title="Fake payment gateway")
 _payments: dict[str, dict] = {}  # Idempotency-Key → ответ: повтор не создаёт второй платёж
@@ -27,6 +27,14 @@ def charge(body: dict, idempotency_key: str = Header()):
         result = {"status": "approved", "payment_id": f"pay_{uuid.uuid4().hex[:12]}"}
         _payments[idempotency_key] = result
     return result
+
+
+@app.get("/payments/by-key/{idempotency_key}")
+def find(idempotency_key: str):
+    """Чем закончился платёж с этим ключом: так узнают результат после таймаута."""
+    if idempotency_key not in _payments:
+        raise HTTPException(404)
+    return _payments[idempotency_key]
 
 
 @app.post("/payments/{payment_id}/refund")
