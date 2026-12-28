@@ -8,7 +8,7 @@ services:
     region: frankfurt
     dockerCommand: sh scripts/start-render.sh
     healthCheckPath: /health
-    autoDeploy: true
+    autoDeployTrigger: checksPass # деплой только после зелёных проверок CI
     envVars:
       - key: DATABASE_URL
         sync: false            # адрес базы из Neon — вставить при создании
