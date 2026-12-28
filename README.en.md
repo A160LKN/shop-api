@@ -15,7 +15,7 @@ The project shows how to test a backend as a whole — business logic, the datab
 - [About](#about)
 - [What the API does](#what-the-api-does)
 - [Stack](#stack)
-- [Test pyramid — 269 tests](#test-pyramid--269-tests)
+- [Test pyramid — 271 tests](#test-pyramid--271-tests)
 - [The most interesting tests](#the-most-interesting-tests)
 - [Defects found](#defects-found)
 - [Running locally](#running-locally)
@@ -58,13 +58,13 @@ stateDiagram-v2
 **Tests:** pytest, respx (HTTP mocking), pytest-cov, Allure, k6, ruff
 **Infrastructure:** Docker, Docker Compose, GitHub Actions
 
-## Test pyramid — 269 tests
+## Test pyramid — 271 tests
 
 | Level       | Tests        | What they check                                                                                     | Speed         |
 | ----------- | ------------ | --------------------------------------------------------------------------------------------------- | ------------- |
-| Unit        | 67           | totals and discounts, all 20 "status × action" pairs, passwords and tokens, settings                | 0.3 s, no DB  |
+| Unit        | 69           | totals and discounts, all 20 "status × action" pairs, passwords and tokens, settings                | 0.3 s, no DB  |
 | Integration | 10           | concurrent orders, transaction atomicity, DB constraints, migrations, demo catalogue reset          | on PostgreSQL |
-| API         | 190          | whole endpoints: validation, permissions, business rules, payments via the gateway mock, edge cases | on PostgreSQL |
+| API         | 192          | whole endpoints: validation, permissions, business rules, payments via the gateway mock, edge cases | on PostgreSQL |
 | Smoke       | 8 checks     | the built Docker image: order, promo code, payment, declined card                                   | in CI         |
 | Load        | k6, 30 users | response time, errors, stock integrity after the load                                               | in CI         |
 

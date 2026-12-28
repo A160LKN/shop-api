@@ -11,6 +11,7 @@ from app.schemas import Credentials, TokenOut, UserOut
 from app.security import create_token, current_user, hash_password, verify_password
 
 router = APIRouter(prefix="/auth", tags=["Авторизация"])
+_DUMMY_HASH = hash_password("timing-equaliser")
 
 # Самые частые пароли из утечек: их подбирают первыми
 COMMON_PASSWORDS = {"12345678", "123456789", "1234567890", "password", "password1", "qwerty123", "qwertyuiop",
@@ -46,7 +47,9 @@ def login(data: Credentials, request: Request, db: Session = Depends(get_db)):
     ratelimit.failed_logins_per_email.check(data.email)  # защита от подбора пароля
     user = db.scalar(select(User).where(User.email == data.email))
     # Одинаковый ответ для «нет такого email» и «неверный пароль» — нельзя перебором узнать, кто зарегистрирован
-    if user is None or not verify_password(data.password, user.password_hash):
+    # Пароль проверяется и для незнакомого email: иначе это видно по времени ответа
+    valid = verify_password(data.password, user.password_hash if user else _DUMMY_HASH)
+    if user is None or not valid:
         ratelimit.failed_logins.hit(key)
         ratelimit.failed_logins_per_email.hit(data.email)
         raise AppError(401, "bad_credentials", "Неверный email или пароль")

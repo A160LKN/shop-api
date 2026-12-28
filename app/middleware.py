@@ -37,9 +37,13 @@ class HttpMiddleware(BaseHTTPMiddleware):
         started = time.perf_counter()
 
         length = request.headers.get("content-length")
-        if length and length.isdigit() and int(length) > MAX_BODY:
+        if length is None and "transfer-encoding" in request.headers:
+            # Размер заранее неизвестен — лимит не проверить. Обычные клиенты и браузеры длину указывают всегда
+            body = {"error": {"code": "length_required", "message": "Укажите размер запроса (Content-Length)"}}
+            response: Response = JSONResponse(body, status_code=411)
+        elif length and length.isdigit() and int(length) > MAX_BODY:
             body = {"error": {"code": "payload_too_large", "message": "Слишком большой запрос"}}
-            response: Response = JSONResponse(body, status_code=413)
+            response = JSONResponse(body, status_code=413)
         else:
             try:
                 response = await call_next(request)

@@ -119,3 +119,19 @@ def test_spoofed_leftmost_forwarded_for_does_not_bypass_registration_limit(clien
         r = client.post("/auth/register", json={"email": f"spoof{n}@test.kz", "password": PASSWORD},
                         headers={"X-Forwarded-For": f"6.6.{n}.6, 99.61.165.29, 104.22.17.40"})
     assert r.status_code == 429
+
+
+def test_body_of_unknown_size_is_rejected(client):
+    """Тело, переданное частями без Content-Length, обошло бы лимит размера."""
+    r = client.post("/auth/login", content=iter([b"x" * 1024] * 300), headers={"Content-Type": "application/json"})
+    assert (r.status_code, r.json()["error"]["code"]) == (411, "length_required")
+
+
+def test_unknown_email_costs_the_same_password_check(client, monkeypatch):
+    """Без проверки пароля ответ для незнакомого email приходил бы заметно быстрее."""
+    from app.routers import auth
+
+    checked: list[str] = []
+    monkeypatch.setattr(auth, "verify_password", lambda password, stored: bool(checked.append(stored)))
+    r = client.post("/auth/login", json={"email": "nobody@example.com", "password": "secret-pass-123"})
+    assert r.status_code == 401 and len(checked) == 1
