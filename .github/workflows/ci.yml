@@ -157,7 +157,7 @@ jobs:
           # Контейнер ZAP работает не от root: ему нужна своя папка с правом записи для отчёта
           mkdir -p zap && cp zap-rules.tsv zap/ && chmod -R a+rwx zap
           docker run --network host -v "$PWD/zap:/zap/wrk:rw" -t ghcr.io/zaproxy/zaproxy:stable \
-            zap-api-scan.py -t http://localhost:8000/openapi.json -f openapi \
+            zap-api-scan.py -P 8090 -t http://localhost:8000/openapi.json -f openapi \
             -c zap-rules.tsv -r zap-report.html -I
       - name: Сохранить отчёт ZAP
         if: always()
