@@ -6,6 +6,15 @@
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-28
+
+Две меры защиты. Контракт API не изменился.
+
+### Security
+
+- По времени ответа при входе больше не узнать, зарегистрирован ли email.
+- Запрос с телом неизвестного размера (без `Content-Length`) отклоняется с кодом `411`: раньше такое тело обходило лимит 256 КБ.
+
 ## [1.0.1] - 2026-12-28
 
 Исправление оплаты. Контракт API не изменился.
@@ -62,5 +71,6 @@
 </details>
 
 [Unreleased]: https://github.com/A160LKN/shop-api/compare/v1.0.1...HEAD
+[1.0.2]: https://github.com/A160LKN/shop-api/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/A160LKN/shop-api/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/A160LKN/shop-api/releases/tag/v1.0.0
