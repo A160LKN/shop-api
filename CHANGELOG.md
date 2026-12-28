@@ -6,6 +6,15 @@
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-28
+
+Исправление оплаты. Контракт API не изменился.
+
+### Fixed
+
+- Деньги больше не теряются, если платёжный сервис не ответил, а покупатель отменил заказ. Перед отменой API узнаёт у шлюза, чем закончилась оплата: деньги списаны — возвращает их, ответа нет — не отменяет заказ (`502`, код `payment_unknown`).
+- При таймауте оплаты сообщение больше не обещает, что деньги не списаны: результат в этот момент неизвестен.
+
 ### Added
 
 - `CHANGELOG.md`, правила версий в `CONTRIBUTING.md` и автоматический релиз на GitHub при новой версии в `main`.
@@ -52,5 +61,6 @@
 
 </details>
 
-[Unreleased]: https://github.com/A160LKN/shop-api/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/A160LKN/shop-api/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/A160LKN/shop-api/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/A160LKN/shop-api/releases/tag/v1.0.0

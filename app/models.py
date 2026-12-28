@@ -3,7 +3,7 @@
 import enum
 from datetime import UTC, datetime
 
-from sqlalchemy import BigInteger, CheckConstraint, DateTime, Enum, ForeignKey, Integer, String, func
+from sqlalchemy import BigInteger, CheckConstraint, DateTime, Enum, ForeignKey, Integer, String, false, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -83,6 +83,9 @@ class Order(Base):
     payment_attempt: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     # Когда начался запрос к шлюзу. Пока он идёт, вторая оплата и отмена заказа получают 409
     payment_started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Шлюз не ответил: деньги могли списаться. Повторить оплату можно сразу (ключ тот же), отменить — только
+    # узнав у шлюза, чем закончилась попытка
+    payment_unknown: Mapped[bool] = mapped_column(default=False, server_default=false())
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
 

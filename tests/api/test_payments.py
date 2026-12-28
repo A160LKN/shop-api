@@ -149,7 +149,9 @@ def test_gateway_failure(client, gateway, customer, new_order, failure):
     response = pay(client, customer, order_id)
 
     assert response.status_code == 502
-    assert "Деньги не списаны" in response.json()["error"]["message"]
+    message = response.json()["error"]["message"]
+    assert "результат оплаты неизвестен" in message
+    assert "не списаны" not in message, "шлюз мог списать деньги — обещать обратное нельзя"
     assert status_of(client, customer, order_id) == "created"
 
 
@@ -208,6 +210,69 @@ def test_cancel_paid_order_refunds_money(client, db, gateway, customer, new_orde
     assert response.json()["status"] == "cancelled"
     assert json.loads(refund.calls.last.request.content) == {"amount": 50_000_00}
     assert stock(db, product) == 5
+
+
+# ---------- Отмена, когда результат оплаты неизвестен ----------
+
+@pytest.fixture
+def unknown_payment(client, db, gateway, customer, new_order):
+    """Шлюз не ответил на оплату, и окно ожидания уже прошло: списаны ли деньги — неизвестно."""
+    order_id, product = new_order
+    gateway.post("/payments").mock(side_effect=httpx.ReadTimeout("timeout"))
+    assert pay(client, customer, order_id).status_code == 502
+    order = db.get(Order, order_id)
+    order.payment_started_at = datetime.now(UTC) - timedelta(minutes=5)
+    db.commit()
+    return order_id, product
+
+
+def cancel(client, user, order_id):
+    return client.post(f"/orders/{order_id}/cancel", headers=auth(user))
+
+
+def test_cancel_after_timeout_refunds_charged_money(client, db, gateway, customer, unknown_payment):
+    order_id, product = unknown_payment
+    gateway.get(f"/payments/by-key/order-{order_id}-charge-0").mock(return_value=APPROVED)
+    refund = gateway.post("/payments/pay_123/refund").mock(return_value=httpx.Response(200, json={"status": "ok"}))
+
+    assert cancel(client, customer, order_id).json()["status"] == "cancelled"
+    assert json.loads(refund.calls.last.request.content) == {"amount": 50_000_00}
+    assert stock(db, product) == 5
+    assert db.get(Order, order_id).payment_id == "pay_123"
+
+
+@pytest.mark.parametrize("answer", [httpx.Response(404), httpx.Response(200, json={"status": "declined"})],
+                         ids=["no-payment", "declined"])
+def test_cancel_after_timeout_without_charge_needs_no_refund(client, db, gateway, customer, unknown_payment, answer):
+    order_id, product = unknown_payment
+    gateway.get(f"/payments/by-key/order-{order_id}-charge-0").mock(return_value=answer)
+    refund = gateway.post(path__regex=r"/payments/.+/refund")
+
+    assert cancel(client, customer, order_id).json()["status"] == "cancelled"
+    assert not refund.called
+    assert stock(db, product) == 5
+
+
+@pytest.mark.parametrize("answer", [httpx.ReadTimeout("timeout"), httpx.Response(503), httpx.Response(401)],
+                         ids=["timeout", "503", "401"])
+def test_cancel_is_refused_until_payment_result_is_known(client, db, gateway, customer, unknown_payment, answer):
+    order_id, product = unknown_payment
+    route = gateway.get(f"/payments/by-key/order-{order_id}-charge-0")
+    route.mock(side_effect=answer) if isinstance(answer, Exception) else route.mock(return_value=answer)
+
+    response = cancel(client, customer, order_id)
+
+    assert (response.status_code, response.json()["error"]["code"]) == (502, "payment_unknown")
+    assert status_of(client, customer, order_id) == "created"
+    assert stock(db, product) == 3
+
+
+def test_cancel_right_after_timeout_waits_for_gateway(client, gateway, customer, new_order):
+    """Запрос мог ещё обрабатываться шлюзом: «платежа нет» сразу после таймаута ничего не доказывает."""
+    order_id, _ = new_order
+    gateway.post("/payments").mock(side_effect=httpx.ReadTimeout("timeout"))
+    pay(client, customer, order_id)
+    assert cancel(client, customer, order_id).json()["error"]["code"] == "payment_in_progress"
 
 
 @pytest.mark.parametrize("failure", [httpx.ReadTimeout("timeout"), httpx.Response(409)], ids=["timeout", "rejected"])
